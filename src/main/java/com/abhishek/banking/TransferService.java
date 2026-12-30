@@ -27,6 +27,17 @@ public class TransferService {
         }
     }
 
+    private Account findForUpdate(String accountId) {
+        try {
+            return jdbc.queryForObject(
+                    "SELECT id, balance_paise FROM accounts WHERE id = ? FOR UPDATE",
+                    (rs, rowNum) -> new Account(rs.getString("id"), rs.getLong("balance_paise")),
+                    accountId);
+        } catch (EmptyResultDataAccessException e) {
+            throw new IllegalArgumentException("Account not found: " + accountId);
+        }
+    }
+
     @Transactional
     public void transferById(String fromId, String toId, long amountPaise) {
         if (amountPaise <= 0) {
@@ -36,8 +47,11 @@ public class TransferService {
             throw new IllegalArgumentException("Cannot transfer to same account");
         }
 
-        Account from = find(fromId);
-        find(toId);
+        String firstId = fromId.compareTo(toId) < 0 ? fromId : toId;
+        String secondId = fromId.compareTo(toId) < 0 ? toId : fromId;
+        Account first = findForUpdate(firstId);
+        Account second = findForUpdate(secondId);
+        Account from = fromId.equals(first.id()) ? first : second;
 
         if (from.balancePaise() < amountPaise) {
             throw new IllegalArgumentException("Insufficient balance");
