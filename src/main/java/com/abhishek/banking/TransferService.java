@@ -67,6 +67,24 @@ public class TransferService {
                 toId, amountPaise);
     }
 
+    @Transactional
+    public boolean transferOnce(String idempotencyKey, String fromId, String toId, long amountPaise) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new IllegalArgumentException("Idempotency-Key is required");
+        }
+        Integer existing = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM idempotency_keys WHERE idempotency_key = ?",
+                Integer.class, idempotencyKey);
+        if (existing != null && existing > 0) {
+            return false;
+        }
+        jdbc.update(
+                "INSERT INTO idempotency_keys (idempotency_key, from_id, to_id, amount_paise) VALUES (?, ?, ?, ?)",
+                idempotencyKey, fromId, toId, amountPaise);
+        transferById(fromId, toId, amountPaise);
+        return true;
+    }
+
     public List<LedgerEntry> history(String accountId) {
         find(accountId);
         return jdbc.query(

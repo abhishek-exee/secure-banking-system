@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,8 +28,9 @@ public class TransferController {
     public record AccountResponse(String accountId, long balancePaise) {}
 
     @PostMapping("/transfers")
-    public TransferResponse transfer(@RequestBody TransferRequest request) {
-        service.transferById(request.fromId(), request.toId(), request.amountPaise());
+    public TransferResponse transfer(@RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestBody TransferRequest request) {
+        service.transferOnce(idempotencyKey, request.fromId(), request.toId(), request.amountPaise());
         return new TransferResponse(
                 request.fromId(), service.find(request.fromId()).balancePaise(),
                 request.toId(), service.find(request.toId()).balancePaise());

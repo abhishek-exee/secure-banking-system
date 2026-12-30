@@ -12,3 +12,11 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
 
 INSERT INTO accounts (id, balance_paise) VALUES ('A', 100000), ('B', 50000)
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+    idempotency_key VARCHAR(100) PRIMARY KEY,
+    from_id VARCHAR(50) NOT NULL,
+    to_id VARCHAR(50) NOT NULL,
+    amount_paise BIGINT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
