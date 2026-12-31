@@ -18,9 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class TransferController {
     private final TransferService service;
+    private final RateLimitService rateLimit;
 
-    public TransferController(TransferService service) {
+    public TransferController(TransferService service, RateLimitService rateLimit) {
         this.service = service;
+        this.rateLimit = rateLimit;
     }
 
     public record TransferRequest(String fromId, String toId, long amountPaise) {}
@@ -33,6 +35,7 @@ public class TransferController {
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @RequestBody TransferRequest request) {
         checkOwner(httpRequest, request.fromId());
+        rateLimit.checkAllowed(request.fromId());
         service.transferOnce(idempotencyKey, request.fromId(), request.toId(), request.amountPaise());
         return new TransferResponse(
                 request.fromId(), service.find(request.fromId()).balancePaise(),
