@@ -20,3 +20,9 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
     amount_paise BIGINT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS users (
+    username VARCHAR(50) PRIMARY KEY,
+    password_hash VARCHAR(100) NOT NULL,
+    account_id VARCHAR(50) NOT NULL REFERENCES accounts(id)
+);
